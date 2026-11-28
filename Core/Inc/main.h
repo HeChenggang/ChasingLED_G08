@@ -61,6 +61,22 @@ void Error_Handler(void);
 #define KEY_STEP_GPIO_Port GPIOC
 #define KEY_MODE_Pin GPIO_PIN_0
 #define KEY_MODE_GPIO_Port GPIOA
+#define LED3_Pin GPIO_PIN_10
+#define LED3_GPIO_Port GPIOB
+#define LED4_Pin GPIO_PIN_11
+#define LED4_GPIO_Port GPIOB
+#define LED5_Pin GPIO_PIN_12
+#define LED5_GPIO_Port GPIOB
+#define LED6_Pin GPIO_PIN_13
+#define LED6_GPIO_Port GPIOB
+#define LED7_Pin GPIO_PIN_14
+#define LED7_GPIO_Port GPIOB
+#define LED8_Pin GPIO_PIN_15
+#define LED8_GPIO_Port GPIOB
+#define LED1_Pin GPIO_PIN_8
+#define LED1_GPIO_Port GPIOB
+#define LED2_Pin GPIO_PIN_9
+#define LED2_GPIO_Port GPIOB
 
 /* USER CODE BEGIN Private defines */
 
