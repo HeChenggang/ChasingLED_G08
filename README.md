@@ -16,8 +16,11 @@
 
 ```text
 ChasingLED_G08/
-├── Core/                 # 应用源码与头文件 (main, gpio, tim, it, msp)
+├── Core/                 # 应用入口与外设初始化源码/头文件 (main, gpio, tim, it, msp)
 ├── Drivers/              # STM32F1xx HAL 驱动与 CMSIS
+├── Tasks/                # 流水灯业务逻辑模块
+│   ├── Inc/              # 任务头文件 (running_light.h)
+│   └── Src/              # 任务源码 (running_light.c)
 ├── cmake/                # 工具链与 CubeMX 生成的 CMake 配置
 ├── docs/                 # 原理图与开发板硬件规格书
 ├── ChasingLED_G08.ioc    # STM32CubeMX 工程配置文件
