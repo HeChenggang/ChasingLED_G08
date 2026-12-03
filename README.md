@@ -7,9 +7,9 @@
 - **MCU**: STM32F103VET6 (LQFP100, HSE 8 MHz + PLL × 9 -> SYSCLK 72 MHz)
 - **调试接口**: SWD (`PA13` SWDIO, `PA14` SWCLK)
 - **LED 输出 (8 路，推挽输出，默认高电平)**: `PB8` ~ `PB15`
-- **按键输入 (内部上拉)**:
-  - `PA0` (`KEY_MODE`)
-  - `PC13` (`KEY_STEP`)
+- **按键输入 (开发板自带按键，内部下拉，高电平有效)**:
+  - `PA0` (`KEY_MODE`, 板载 `K1`)
+  - `PC13` (`KEY_STEP`, 板载 `K2`)
 - **定时器**: `TIM2`（Prescaler = 7199, Period = 99，定时周期 10 ms，已开启中断）
 
 ## 目录结构

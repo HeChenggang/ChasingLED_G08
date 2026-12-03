@@ -6,7 +6,7 @@
 #define LED_ON_STATE GPIO_PIN_RESET
 #define LED_OFF_STATE GPIO_PIN_SET
 
-#define KEY_PRESSED_STATE GPIO_PIN_RESET
+#define KEY_PRESSED_STATE GPIO_PIN_SET
 
 typedef enum {
     MODE_1_AUTO_1LED_1S = 0,    // 模式1：点亮1个LED，自动轮动，间隔1s
@@ -17,7 +17,6 @@ typedef enum {
 } RunMode_t;
 
 void RunningLight_Init(void);
-void RunningLight_Task(void);
 void RunningLight_Timer10ms_ISR(void);
 
 #endif /* __RUNNING_LIGHT_H */

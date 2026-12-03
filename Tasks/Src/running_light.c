@@ -18,13 +18,18 @@ static const LedPin_t leds[] = {
   {LED8_GPIO_Port, LED8_Pin},
 };
 
-static volatile RunMode_t s_Mode = MODE_1_AUTO_1LED_1S;
-static volatile uint8_t s_CurrentLedIndex = 0;
-static volatile uint16_t s_tick_10ms = 0;
+typedef struct {
+    bool pressed;
+    uint8_t changed_samples;
+} KeyState;
 
-static volatile bool s_flag_step_auto = false;
-static volatile bool s_flag_key1_pressed = false;
-static volatile bool s_flag_key2_pressed = false;
+enum { DEBOUNCE_SAMPLES = 3 };
+
+static KeyState mode_key;
+static KeyState step_key;
+static RunMode_t s_Mode;
+static uint8_t s_CurrentLedIndex;
+static uint16_t s_tick_10ms;
 
 /* 刷新8个LED的亮灭状态 */
 static void Update_LEDs(void)
@@ -39,94 +44,64 @@ static void Update_LEDs(void)
     }
 }
 
-static void Scan_Keys(void)
+/* 连续三次采样一致才确认状态变化，仅在按下时返回 true。 */
+static bool KeyPressed(KeyState *key, GPIO_TypeDef *port, uint16_t pin)
 {
-    static uint8_t key_mode_cnt = 0;
-    static uint8_t key_step_cnt = 0;
-
-    // 扫描模式按键
-    if (HAL_GPIO_ReadPin(KEY_MODE_GPIO_Port, KEY_MODE_Pin) == KEY_PRESSED_STATE) {
-        key_mode_cnt++;
-        if (key_mode_cnt >= 20) { // 按键按下超过200ms
-            s_flag_key1_pressed = true;
-            key_mode_cnt = 0;
-        }
-    } else {
-        key_mode_cnt = 0;
+    GPIO_PinState level = HAL_GPIO_ReadPin(port, pin);
+    bool pressed = level == KEY_PRESSED_STATE;
+    if (pressed == key->pressed) {
+        key->changed_samples = 0;
+        return false;
     }
 
-    // 扫描步骤按键
-    if (HAL_GPIO_ReadPin(KEY_STEP_GPIO_Port, KEY_STEP_Pin) == KEY_PRESSED_STATE) {
-        key_step_cnt++;
-        if (key_step_cnt >= 20) { // 按键按下超过200ms
-            s_flag_key2_pressed = true;
-            key_step_cnt = 0;
-        }
-    } else {
-        key_step_cnt = 0;
+    if (++key->changed_samples < DEBOUNCE_SAMPLES) {
+        return false;
     }
+
+    key->pressed = pressed;
+    key->changed_samples = 0;
+    return pressed;
 }
 
-/* 初始化：默认进入模式1并点亮初始LED */
 void RunningLight_Init(void)
 {
+    GPIO_PinState mode_level = HAL_GPIO_ReadPin(KEY_MODE_GPIO_Port, KEY_MODE_Pin);
+    GPIO_PinState step_level = HAL_GPIO_ReadPin(KEY_STEP_GPIO_Port, KEY_STEP_Pin);
+    bool mode_pressed = (mode_level == KEY_PRESSED_STATE);
+    bool step_pressed = (step_level == KEY_PRESSED_STATE);
+
+    mode_key = (KeyState){ .pressed = mode_pressed, .changed_samples = 0 };
+    step_key = (KeyState){ .pressed = step_pressed, .changed_samples = 0 };
     s_Mode = MODE_1_AUTO_1LED_1S;
     s_CurrentLedIndex = 0;
     s_tick_10ms = 0;
     Update_LEDs();
 }
 
-/* 10ms定时器中断服务函数 */
 void RunningLight_Timer10ms_ISR(void)
 {
-    // 按键消抖扫描
-    Scan_Keys();
+    bool change_mode = KeyPressed(&mode_key, KEY_MODE_GPIO_Port, KEY_MODE_Pin);
+    bool step = KeyPressed(&step_key, KEY_STEP_GPIO_Port, KEY_STEP_Pin);
 
-    // 自动模式计时
-    if (s_Mode == MODE_1_AUTO_1LED_1S) {
-        s_tick_10ms++;
-        if (s_tick_10ms >= 100) { // 1s
-            s_flag_step_auto = true;
-            s_tick_10ms = 0;
-        }
-    } else if (s_Mode == MODE_2_AUTO_2LED_05S) {
-        s_tick_10ms++;
-        if (s_tick_10ms >= 50) { // 0.5s
-            s_flag_step_auto = true;
-            s_tick_10ms = 0;
-        }
-    } else {
-        s_tick_10ms = 0; // 手动模式不计时
-    }
-}
-
-/* 主循环调度任务 */
-void RunningLight_Task(void)
-{
-    // 模式切换处理
-    if (s_flag_key1_pressed) {
-        s_flag_key1_pressed = false;
+    /* 同一拍优先切换模式，新模式从初始灯位开始完整计时。 */
+    if (change_mode) {
         s_Mode = (RunMode_t)((s_Mode + 1) % MODE_COUNT);
-        s_CurrentLedIndex = 0; // 切换模式时重置LED索引
+        s_CurrentLedIndex = 0;
+        s_tick_10ms = 0;
         Update_LEDs();
+        return;
     }
 
-    // 步进处理（自动或手动）
-    if (s_flag_step_auto || s_flag_key2_pressed) {
-        s_flag_step_auto = false;
-        s_flag_key2_pressed = false;
-
-        s_CurrentLedIndex = (s_CurrentLedIndex + 1) % 8;
-        Update_LEDs();
-    }
-
-    // 处理自动模式定时到达事件
     if (s_Mode == MODE_1_AUTO_1LED_1S || s_Mode == MODE_2_AUTO_2LED_05S) {
-        // 自动模式下，步进事件由定时器中断触发
-        if (s_flag_step_auto) {
-            s_flag_step_auto = false;
-            s_CurrentLedIndex = (s_CurrentLedIndex + 1) % 8;
-            Update_LEDs();
+        uint16_t period_ticks = (s_Mode == MODE_1_AUTO_1LED_1S) ? 100 : 50;
+        if (++s_tick_10ms < period_ticks) {
+            return;
         }
+        s_tick_10ms = 0;
+    } else if (!step) {
+        return;
     }
+
+    s_CurrentLedIndex = (s_CurrentLedIndex + 1) % 8;
+    Update_LEDs();
 }

@@ -56,13 +56,13 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin : KEY_STEP_Pin */
   GPIO_InitStruct.Pin = KEY_STEP_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(KEY_STEP_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : KEY_MODE_Pin */
   GPIO_InitStruct.Pin = KEY_MODE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(KEY_MODE_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : LED3_Pin LED4_Pin LED5_Pin LED6_Pin

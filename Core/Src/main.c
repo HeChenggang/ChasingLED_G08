@@ -89,6 +89,13 @@ int main(void)
   MX_GPIO_Init();
   MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
+  /* 野火指南者默认装有 CR1220 电池，确保释放备份域对 PC13(TAMPER/RTC) 的占用 */
+  __HAL_RCC_PWR_CLK_ENABLE();
+  __HAL_RCC_BKP_CLK_ENABLE();
+  HAL_PWR_EnableBkUpAccess();
+  CLEAR_BIT(BKP->CR, BKP_CR_TPE);
+  CLEAR_BIT(BKP->RTCCR, BKP_RTCCR_CCO | BKP_RTCCR_ASOE);
+
   RunningLight_Init();
   HAL_TIM_Base_Start_IT(&htim2);
   /* USER CODE END 2 */
@@ -97,7 +104,7 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-    RunningLight_Task();
+    __WFI();
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
